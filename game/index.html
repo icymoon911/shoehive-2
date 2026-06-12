@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asteroid Dodger</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Start Screen -->
+  <div id="start-screen">
+    <div class="start-content">
+      <h1 class="game-title">ASTEROID<br>DODGER</h1>
+      <div class="instructions">
+        <p><kbd>←</kbd> <kbd>→</kbd> 或 <kbd>A</kbd> <kbd>D</kbd> 切换车道</p>
+        <p>躲避石头，收集道具，活得越久分数越高</p>
+      </div>
+      <button id="start-btn" class="btn-glow">开始游戏</button>
+      <p class="hint">按任意键开始</p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="hud-item">
+        <div class="hud-label">
+          <span class="heart-icon">♥</span> HP
+        </div>
+        <div class="health-bar-container">
+          <div id="health-bar" class="health-bar"></div>
+          <span id="health-text" class="health-text">100</span>
+        </div>
+      </div>
+      <div id="invincible-indicator" class="invincible-indicator hidden">
+        <span class="shield-icon">🛡️</span> 无敌
+      </div>
+      <div id="difficulty-badge" class="difficulty-badge">LV.1</div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-item score-item">
+        <span class="score-label">SCORE</span>
+        <span id="score-display" class="score-display">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="hidden">
+    <div class="gameover-content">
+      <h1 class="gameover-title">GAME OVER</h1>
+      <div class="gameover-stats">
+        <div class="stat-row">
+          <span class="stat-label">得分</span>
+          <span id="final-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">最高分</span>
+          <span id="high-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">存活时间</span>
+          <span id="survival-time" class="stat-value">0s</span>
+        </div>
+      </div>
+      <button id="restart-btn" class="btn-glow">再来一局</button>
+      <p class="hint">按 R 或空格键重新开始</p>
+    </div>
+  </div>
+
+  <!-- Canvas Container -->
+  <div id="game-container"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

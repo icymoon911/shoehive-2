@@ -1,0 +1,388 @@
+/* ============================================
+   Asteroid Dodger - Styles
+   ============================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+@font-face {
+  font-family: 'GameFont';
+  src: local('Segoe UI'), local('PingFang SC'), local('Microsoft YaHei'), local(sans-serif);
+}
+
+body {
+  overflow: hidden;
+  background: #000;
+  font-family: 'GameFont', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---- Canvas Container ---- */
+#game-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+}
+
+#game-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- Utility ---- */
+.hidden {
+  display: none !important;
+}
+
+/* ============================================
+   Start Screen
+   ============================================ */
+#start-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 100;
+  background: radial-gradient(ellipse at center, #0a0e27 0%, #000 80%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: starfield 20s linear infinite;
+}
+
+@keyframes starfield {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 1000px; }
+}
+
+.start-content {
+  text-align: center;
+  animation: fadeInUp 1s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.game-title {
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  line-height: 1.1;
+  margin-bottom: 2rem;
+  background: linear-gradient(135deg, #00d4ff, #7b2ff7, #ff2d95);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientShift 3s ease infinite;
+  text-shadow: 0 0 60px rgba(0, 212, 255, 0.3);
+  filter: drop-shadow(0 0 30px rgba(123, 47, 247, 0.4));
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+.instructions {
+  margin-bottom: 2.5rem;
+  opacity: 0.8;
+  font-size: clamp(0.85rem, 2vw, 1.05rem);
+  line-height: 2;
+}
+
+.instructions kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: monospace;
+  font-size: 0.9em;
+  margin: 0 2px;
+}
+
+/* ---- Glow Button ---- */
+.btn-glow {
+  display: inline-block;
+  padding: 14px 48px;
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fff;
+  background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 0 20px rgba(123, 47, 247, 0.4), 0 0 60px rgba(0, 212, 255, 0.2);
+}
+
+.btn-glow:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(123, 47, 247, 0.6), 0 0 80px rgba(0, 212, 255, 0.4);
+}
+
+.btn-glow:active {
+  transform: scale(0.98);
+}
+
+.hint {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  opacity: 0.4;
+}
+
+/* ============================================
+   HUD
+   ============================================ */
+#hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: clamp(12px, 2vw, 24px);
+  pointer-events: none;
+}
+
+.hud-left, .hud-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-left {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hud-item {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 8px 16px;
+}
+
+.hud-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.heart-icon {
+  color: #ff4757;
+  font-size: 1em;
+}
+
+/* ---- Health Bar ---- */
+.health-bar-container {
+  position: relative;
+  width: clamp(120px, 20vw, 220px);
+  height: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.health-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #ff4757, #ffa502, #2ed573);
+  transition: width 0.4s ease;
+  box-shadow: 0 0 8px rgba(46, 213, 115, 0.4);
+}
+
+.health-text {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* ---- Invincible Indicator ---- */
+.invincible-indicator {
+  background: rgba(255, 215, 0, 0.2);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  border-radius: 12px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffd700;
+  animation: invinciblePulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes invinciblePulse {
+  from { opacity: 0.7; transform: scale(1); }
+  to   { opacity: 1; transform: scale(1.05); }
+}
+
+/* ---- Difficulty Badge ---- */
+.difficulty-badge {
+  background: rgba(123, 47, 247, 0.3);
+  border: 1px solid rgba(123, 47, 247, 0.5);
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #c89dff;
+}
+
+/* ---- Score ---- */
+.score-item {
+  text-align: right;
+}
+
+.score-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  opacity: 0.6;
+}
+
+.score-display {
+  display: block;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+/* ============================================
+   Game Over Screen
+   ============================================ */
+#gameover-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.gameover-content {
+  text-align: center;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.gameover-title {
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  margin-bottom: 2rem;
+  color: #ff4757;
+  text-shadow: 0 0 40px rgba(255, 71, 87, 0.5);
+}
+
+.gameover-stats {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 24px 40px;
+  margin-bottom: 2rem;
+  min-width: 280px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.stat-row:last-child {
+  border-bottom: none;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================
+   Damage Flash
+   ============================================ */
+.damage-flash {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 40;
+  pointer-events: none;
+  background: rgba(255, 0, 0, 0.3);
+  animation: damageFlash 0.3s ease-out forwards;
+}
+
+@keyframes damageFlash {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ============================================
+   Pickup Flash
+   ============================================ */
+.pickup-flash {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 40;
+  pointer-events: none;
+  background: rgba(46, 213, 115, 0.2);
+  animation: damageFlash 0.3s ease-out forwards;
+}
+
+.pickup-flash.invincible {
+  background: rgba(255, 215, 0, 0.2);
+}
