@@ -532,7 +532,8 @@ describe('WebSocketManager', () => {
   test('should disconnect player without timeout', () => {
     // Create mock player that has a table
     const mockTable = {
-      removePlayer: jest.fn()
+      removePlayer: jest.fn(),
+      removeSpectator: jest.fn()
     };
     
     const mockPlayer = {

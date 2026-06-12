@@ -17,16 +17,23 @@ export const TABLE_COMMAND_TYPES = {
   CREATE: 'table:create',
   SEAT_SIT: 'table:seat:sit',
   SEAT_STAND: 'table:seat:stand',
+  SPECTATE: 'table:spectate',
 };
 
 export const PLAYER_COMMAND_TYPES = {
   GET_STATE: 'player:state:get',
 };
 
+export const CHAT_COMMAND_TYPES = {
+  LOBBY_SEND: 'chat:lobby:send',
+  TABLE_SEND: 'chat:table:send',
+};
+
 export const CLIENT_COMMAND_TYPES = {
   LOBBY: LOBBY_COMMAND_TYPES,
   TABLE: TABLE_COMMAND_TYPES,
   PLAYER: PLAYER_COMMAND_TYPES,
+  CHAT: CHAT_COMMAND_TYPES,
 };
 
 export type BuiltInClientCommandType =

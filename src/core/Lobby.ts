@@ -49,7 +49,15 @@ export class Lobby {
     // Listen for player attribute changes that might affect lobby data
     this.eventBus.on({
       event: PLAYER_EVENTS.ATTRIBUTE_CHANGED,
-      listener: ({ player, key, valueNode: _value }: { player: Player; key: string; valueNode: unknown }) => {
+      listener: ({
+        player,
+        key,
+        valueNode: _value,
+      }: {
+        player: Player;
+        key: string;
+        valueNode: unknown;
+      }) => {
         // If the player is at a table and the attribute might affect lobby display
         const table = player.getTable();
         if (!table) return;
@@ -115,6 +123,9 @@ export class Lobby {
       id: undefined,
       gameId: gameId,
       options: options,
+      maxPlayers: gameDefinition.maxPlayers,
+      minPlayers: gameDefinition.minPlayers,
+      gameDefinition: gameDefinition,
     });
 
     table.setAttribute({ key: 'gameName', value: gameDefinition.name });

@@ -1,10 +1,14 @@
 import { EventBus } from '../events/EventBus';
 import { TABLE_EVENTS } from '../events/TableEvents';
+import { GAME_EVENTS } from '../events/GameEvents';
+import { CHAT_EVENTS } from '../events/ChatEvents';
 import { Player } from './Player';
 import { Card, Deck, Hand } from './card/index';
 import { Seat } from './Seat';
+import { TurnManager, CurrentTurn } from './TurnManager';
+import type { GameDefinition } from './GameManager';
 import crypto from 'crypto';
-import { CLIENT_MESSAGE_TYPES } from './commands/index';
+import { CLIENT_MESSAGE_TYPES, CHAT_MESSAGE_TYPES } from './commands/index';
 
 export enum TableState {
   WAITING = 'waiting',
@@ -43,6 +47,11 @@ export class Table {
   private deck: Deck | null = null;
   private gameId: string;
   private options: TableOptions;
+  private spectators: Map<string, Player> = new Map();
+  private turnManager: TurnManager | null = null;
+  private readonly maxPlayers: number;
+  private readonly minPlayers: number;
+  private gameDefinition: GameDefinition | null = null;
 
   constructor(
     eventBus: EventBus,
@@ -51,6 +60,11 @@ export class Table {
     id?: string,
     gameId?: string,
     options: TableOptions = {},
+    config: {
+      maxPlayers?: number;
+      minPlayers?: number;
+      gameDefinition?: GameDefinition;
+    } = {},
   ) {
     this.id = id || crypto.randomUUID();
     this.eventBus = eventBus;
@@ -58,6 +72,9 @@ export class Table {
     this.maxSeatsPerPlayer = maxSeatsPerPlayer;
     this.gameId = gameId || 'default';
     this.options = options;
+    this.maxPlayers = config.maxPlayers ?? Infinity;
+    this.minPlayers = config.minPlayers ?? 1;
+    this.gameDefinition = config.gameDefinition ?? null;
 
     // Initialize seats with Seat objects
     this.seats = new Array(totalSeats).fill(null).map(() => new Seat());
@@ -147,6 +164,7 @@ export class Table {
       event: TABLE_EVENTS.PLAYER_STAND_REQUEST,
       listener: this.handleStandRequest,
     });
+    this.turnManager?.destroy();
   }
 
   /*
@@ -392,6 +410,11 @@ export class Table {
       return false;
     }
 
+    // Enforce the table's player capacity (derived from the game's maxPlayers).
+    if (this.players.size >= this.maxPlayers) {
+      return false;
+    }
+
     this.players.set(player.id, player);
     player.setTable({ table: this });
     this.eventBus.emit(TABLE_EVENTS.PLAYER_JOINED, { player, table: this });
@@ -419,8 +442,8 @@ export class Table {
     player.setTable({ table: null });
     this.eventBus.emit(TABLE_EVENTS.PLAYER_LEFT, { player, table: this });
 
-    // Check if table is empty
-    if (this.players.size === 0) {
+    // Check if table is empty (no players and no spectators remaining)
+    if (this.players.size === 0 && this.spectators.size === 0) {
       this.eventBus.emit(TABLE_EVENTS.EMPTY, { table: this });
     }
 
@@ -585,6 +608,11 @@ export class Table {
     for (const player of players) {
       player.sendMessage({ message });
     }
+
+    // Spectators receive table broadcasts too (chat, state, etc.).
+    for (const spectator of this.spectators.values()) {
+      spectator.sendMessage({ message });
+    }
   }
 
   /**
@@ -604,6 +632,17 @@ export class Table {
       });
     }
 
+    // Spectators receive the public (non-owner) view of the table state.
+    const spectatorTableState = this.getTableState();
+    for (const spectator of this.spectators.values()) {
+      spectator.sendMessage({
+        message: {
+          type: CLIENT_MESSAGE_TYPES.TABLE.STATE,
+          data: spectatorTableState,
+        },
+      });
+    }
+
     // Emit a generic visibility state that can be used by other non-player components
     const generalTableState = this.getTableState();
     this.eventBus.emit(TABLE_EVENTS.STATE_UPDATED, { table: this, state: generalTableState });
@@ -617,6 +656,7 @@ export class Table {
    * @returns The localized complete table state.
    */
   public getTableState({ playerId }: { playerId?: string } = {}): unknown {
+    const current = this.turnManager?.getCurrentTurn() ?? null;
     return {
       id: this.id,
       state: this.state,
@@ -642,6 +682,8 @@ export class Table {
       })),
       attributes: Object.fromEntries(this.attributes.entries()),
       playerCount: this.players.size,
+      spectatorCount: this.spectators.size,
+      turn: current ? { seatIndex: current.seatIndex, playerId: current.player?.id ?? null } : null,
     };
   }
 
@@ -784,5 +826,163 @@ export class Table {
     }
 
     return success;
+  }
+
+  /*
+   * Spectator related methods
+   */
+
+  /**
+   * Adds a spectator to the table. Spectators receive table state and chat
+   * broadcasts but cannot sit at seats or take game actions.
+   * @param player - The player to add as a spectator.
+   * @returns True if added, false if the player is already at a table or already spectating.
+   */
+  public addSpectator({ player }: { player: Player }): boolean {
+    if (player.getTable()) return false;
+    if (this.spectators.has(player.id)) return false;
+
+    this.spectators.set(player.id, player);
+    player.setTable({ table: this });
+    return true;
+  }
+
+  /**
+   * Removes a spectator from the table. Emits TABLE_EVENTS.EMPTY if this leaves
+   * the table with no players and no spectators.
+   * @param playerId - The ID of the spectator to remove.
+   * @returns True if removed, false if the player was not spectating.
+   */
+  public removeSpectator({ playerId }: { playerId: string }): boolean {
+    const spectator = this.spectators.get(playerId);
+    if (!spectator) return false;
+
+    this.spectators.delete(playerId);
+    spectator.setTable({ table: null });
+
+    if (this.players.size === 0 && this.spectators.size === 0) {
+      this.eventBus.emit(TABLE_EVENTS.EMPTY, { table: this });
+    }
+    return true;
+  }
+
+  /**
+   * Checks whether a player is spectating this table.
+   */
+  public isSpectator({ playerId }: { playerId: string }): boolean {
+    return this.spectators.has(playerId);
+  }
+
+  /**
+   * Gets all spectators at the table.
+   */
+  public getSpectators(): Player[] {
+    return Array.from(this.spectators.values());
+  }
+
+  /**
+   * Gets the number of spectators at the table.
+   */
+  public getSpectatorCount(): number {
+    return this.spectators.size;
+  }
+
+  /*
+   * Game lifecycle and turn related methods
+   */
+
+  /**
+   * Gets the number of distinct players currently occupying at least one seat.
+   */
+  public getSeatedPlayerCount(): number {
+    const seatedPlayerIds = new Set<string>();
+    for (const seat of this.seats) {
+      const player = seat?.getPlayer();
+      if (player) {
+        seatedPlayerIds.add(player.id);
+      }
+    }
+    return seatedPlayerIds.size;
+  }
+
+  /**
+   * Starts a game on the table. Requires at least `minPlayers` seated players.
+   * Sets up the turn system from the game definition, sets the table state to
+   * ACTIVE, runs the onGameStart hook, and begins the first turn.
+   *
+   * @returns True if the game was started, false if there were not enough seated players.
+   */
+  public startGame(): boolean {
+    const requiredPlayers = this.gameDefinition?.minPlayers ?? this.minPlayers;
+    if (this.getSeatedPlayerCount() < requiredPlayers) {
+      return false;
+    }
+
+    // Build the turn manager from the game definition (default 30s per turn).
+    const durationMs = this.gameDefinition?.turnDuration ?? 30000;
+    this.turnManager = new TurnManager(this, this.eventBus, {
+      durationMs,
+      onTurnStart: (ctx) => this.gameDefinition?.onTurnStart?.(ctx),
+      onTurnEnd: (ctx) => this.gameDefinition?.onTurnEnd?.(ctx),
+    });
+
+    this.eventBus.emit(GAME_EVENTS.STARTED, { table: this });
+    this.gameDefinition?.onGameStart?.({ table: this });
+
+    this.setState({ state: TableState.ACTIVE });
+    this.turnManager.startGame();
+    return true;
+  }
+
+  /**
+   * Ends the current game on the table. Runs the onGameEnd hook and sets the
+   * table state to ENDED.
+   */
+  public endGame(): void {
+    this.eventBus.emit(GAME_EVENTS.ENDED, { table: this });
+    this.gameDefinition?.onGameEnd?.({ table: this });
+    this.setState({ state: TableState.ENDED });
+  }
+
+  /**
+   * Gets the seat whose turn it currently is, or null if no turn is active.
+   */
+  public getCurrentTurn(): CurrentTurn | null {
+    return this.turnManager?.getCurrentTurn() ?? null;
+  }
+
+  /**
+   * Ends the current player's turn and advances to the next seated player.
+   */
+  public skipTurn(): void {
+    this.turnManager?.skipTurn();
+  }
+
+  /**
+   * Ends the current turn and advances to the next seated player.
+   * @param timedOut - Whether the turn ended because the time limit expired.
+   */
+  public endTurn({ timedOut = false }: { timedOut?: boolean } = {}): void {
+    this.turnManager?.endTurn({ timedOut });
+  }
+
+  /*
+   * Chat related methods
+   */
+
+  /**
+   * Broadcasts a chat message to all players and spectators at the table.
+   * Emits CHAT_EVENTS.TABLE_MESSAGE for server-side listeners.
+   * @param player - The player sending the message.
+   * @param text - The message text.
+   */
+  public broadcastChat({ player, text }: { player: Player; text: string }): void {
+    this.eventBus.emit(CHAT_EVENTS.TABLE_MESSAGE, { table: this, player, text });
+    this.broadcastMessage({
+      message: {
+        type: CHAT_MESSAGE_TYPES.TABLE,
+        data: { tableId: this.id, playerId: player.id, text },
+      },
+    });
   }
 }

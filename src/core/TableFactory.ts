@@ -1,5 +1,6 @@
 import { EventBus } from '../events/EventBus';
 import { Table } from './Table';
+import type { GameDefinition } from './GameManager';
 import { TABLE_EVENTS } from '../events/EventTypes';
 
 /**
@@ -30,14 +31,24 @@ export class TableFactory {
     id,
     gameId,
     options,
+    maxPlayers,
+    minPlayers,
+    gameDefinition,
   }: {
     totalSeats: number;
     maxSeatsPerPlayer: number;
     id?: string;
     gameId?: string;
     options?: Record<string, unknown>;
+    maxPlayers?: number;
+    minPlayers?: number;
+    gameDefinition?: GameDefinition;
   }): Table {
-    const table = new Table(this.eventBus, totalSeats, maxSeatsPerPlayer, id, gameId, options);
+    const table = new Table(this.eventBus, totalSeats, maxSeatsPerPlayer, id, gameId, options, {
+      maxPlayers,
+      minPlayers,
+      gameDefinition,
+    });
     console.log(`Table created: ${table.id}`);
     return table;
   }

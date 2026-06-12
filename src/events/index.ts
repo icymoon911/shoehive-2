@@ -10,12 +10,16 @@ export {
   PLAYER_EVENTS,
   TABLE_EVENTS,
   LOBBY_EVENTS,
+  GAME_EVENTS,
+  CHAT_EVENTS,
   EVENTS,
 
   // Event types
   PlayerEventType,
   TableEventType,
   LobbyEventType,
+  GameEventType,
+  ChatEventType,
   BuiltInEventType,
   CustomEventMap,
   EventType,

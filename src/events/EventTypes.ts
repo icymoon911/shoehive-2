@@ -1,9 +1,11 @@
 import { LOBBY_EVENTS, DefaultLobbyEventPayloadMap } from './LobbyEvents';
 import { PLAYER_EVENTS, DefaultPlayerEventPayloadMap } from './PlayerEvents';
 import { TABLE_EVENTS, DefaultTableEventPayloadMap } from './TableEvents';
+import { GAME_EVENTS, DefaultGameEventPayloadMap } from './GameEvents';
+import { CHAT_EVENTS, DefaultChatEventPayloadMap } from './ChatEvents';
 
 // Re-export the event constants so they can be imported from EventTypes.ts
-export { LOBBY_EVENTS, PLAYER_EVENTS, TABLE_EVENTS };
+export { LOBBY_EVENTS, PLAYER_EVENTS, TABLE_EVENTS, GAME_EVENTS, CHAT_EVENTS };
 
 /**
  * Interface for custom event maps that consumers of the library can extend
@@ -50,9 +52,16 @@ export type CustomEventMap = Record<string, string>;
 export type PlayerEventType = (typeof PLAYER_EVENTS)[keyof typeof PLAYER_EVENTS];
 export type TableEventType = (typeof TABLE_EVENTS)[keyof typeof TABLE_EVENTS];
 export type LobbyEventType = (typeof LOBBY_EVENTS)[keyof typeof LOBBY_EVENTS];
+export type GameEventType = (typeof GAME_EVENTS)[keyof typeof GAME_EVENTS];
+export type ChatEventType = (typeof CHAT_EVENTS)[keyof typeof CHAT_EVENTS];
 
 // Create a union type of all built-in possible event names
-export type BuiltInEventType = PlayerEventType | TableEventType | LobbyEventType;
+export type BuiltInEventType =
+  | PlayerEventType
+  | TableEventType
+  | LobbyEventType
+  | GameEventType
+  | ChatEventType;
 
 // Combined event type including built-in and custom events
 export type EventType =
@@ -73,11 +82,15 @@ export type EventPayloadMap<TMap extends Record<string, unknown>> = {
  */
 export type DefaultEventPayloadMap = DefaultPlayerEventPayloadMap &
   DefaultTableEventPayloadMap &
-  DefaultLobbyEventPayloadMap;
+  DefaultLobbyEventPayloadMap &
+  DefaultGameEventPayloadMap &
+  DefaultChatEventPayloadMap;
 
 // Export all event constants in a single object for convenience
 export const EVENTS = {
   PLAYER: PLAYER_EVENTS,
   TABLE: TABLE_EVENTS,
   LOBBY: LOBBY_EVENTS,
+  GAME: GAME_EVENTS,
+  CHAT: CHAT_EVENTS,
 } as const;

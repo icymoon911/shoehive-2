@@ -1,5 +1,6 @@
 import { EventBus } from '../events/EventBus';
 import { Table } from './Table';
+import { Player } from './Player';
 import { TableFactory } from './TableFactory';
 import { TABLE_EVENTS } from '../events/EventTypes';
 
@@ -17,6 +18,38 @@ export interface GameDefinition {
   lobbyRelevantPlayerAttributes?: string[];
   // Define custom table attributes that should trigger a table state broadcast
   relevantTableAttributes?: string[];
+  /**
+   * How long (in milliseconds) each player has to act on their turn before the
+   * turn is automatically skipped. Used by the table's turn system. Defaults to
+   * 30000 when a game uses turns but does not specify a value.
+   */
+  turnDuration?: number;
+  /**
+   * Called once when a game starts on a table (table.startGame()). Use it to set
+   * up the board, deal cards, etc. The turn system starts immediately after.
+   */
+  onGameStart?: (ctx: { table: Table }) => void;
+  /**
+   * Called when it becomes a seated player's turn. `player` is null only if the
+   * occupied seat has no player (should not normally happen).
+   */
+  onTurnStart?: (ctx: { table: Table; seatIndex: number; player: Player | null }) => void;
+  /**
+   * Called when a player's turn ends, either because they acted or because they
+   * ran out of time (`timedOut`). At this point table.getCurrentTurn() already
+   * reflects the next turn (or null if the round is over).
+   */
+  onTurnEnd?: (ctx: {
+    table: Table;
+    seatIndex: number;
+    player: Player | null;
+    timedOut: boolean;
+  }) => void;
+  /**
+   * Called once when a game ends on a table (table.endGame()). Use it to resolve
+   * results, pay out, and reset state.
+   */
+  onGameEnd?: (ctx: { table: Table }) => void;
 }
 
 export class GameManager {

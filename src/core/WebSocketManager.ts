@@ -7,8 +7,8 @@ import { Table } from './Table';
 import { GameManager } from './GameManager';
 import { Lobby } from './Lobby';
 import { AuthModule } from '../transport/AuthModule';
-import { PLAYER_EVENTS, TABLE_EVENTS, LOBBY_EVENTS } from '../events/EventTypes';
-import { CLIENT_MESSAGE_TYPES } from './commands/index';
+import { PLAYER_EVENTS, TABLE_EVENTS, LOBBY_EVENTS, CHAT_EVENTS } from '../events/EventTypes';
+import { CLIENT_MESSAGE_TYPES, CHAT_MESSAGE_TYPES } from './commands/index';
 import { TableFactory } from './TableFactory';
 
 export class WebSocketManager {
@@ -107,6 +107,20 @@ export class WebSocketManager {
         // Send to all players
         this.players.forEach((player) => {
           player.sendMessage({ message: message });
+        });
+      },
+    });
+
+    // Broadcast lobby chat messages to every connected player
+    this.eventBus.on({
+      event: CHAT_EVENTS.LOBBY_MESSAGE,
+      listener: ({ player, text }: { player: Player; text: string }) => {
+        const message = {
+          type: CHAT_MESSAGE_TYPES.LOBBY,
+          data: { playerId: player.id, text },
+        };
+        this.players.forEach((p) => {
+          p.sendMessage({ message: message });
         });
       },
     });
@@ -705,10 +719,11 @@ export class WebSocketManager {
     const player = this.players.get(playerId);
     if (!player) return;
 
-    // If player is at a table, remove them
+    // If player is at a table (as a player or spectator), remove them
     const table = player.getTable();
     if (table) {
       table.removePlayer({ playerId: playerId });
+      table.removeSpectator({ playerId: playerId });
     }
 
     // Remove player from the game server

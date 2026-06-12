@@ -9,7 +9,19 @@ import { MessageRouter } from './events/MessageRouter';
 import { GameManager, GameDefinition } from './core/GameManager';
 import { Lobby } from './core/Lobby';
 import { AuthModule, ServerTransportModule, TransportModule } from './transport';
-import { CLIENT_COMMAND_TYPES, CLIENT_MESSAGE_TYPES } from './core/commands/index';
+import {
+  CLIENT_COMMAND_TYPES,
+  CLIENT_MESSAGE_TYPES,
+  CHAT_COMMAND_TYPES,
+  CHAT_MESSAGE_TYPES,
+} from './core/commands/index';
+import { TurnManager } from './core/TurnManager';
+import {
+  BLACKJACK_GAME_ID,
+  BLACKJACK_COMMANDS,
+  createBlackjackGameDefinition,
+  registerBlackjackCommandHandlers,
+} from './games/blackjack/index';
 import * as http from 'http';
 
 // Import all events-related exports
@@ -17,10 +29,14 @@ import {
   PLAYER_EVENTS,
   TABLE_EVENTS,
   LOBBY_EVENTS,
+  GAME_EVENTS,
+  CHAT_EVENTS,
   EVENTS,
   PlayerEventType,
   TableEventType,
   LobbyEventType,
+  GameEventType,
+  ChatEventType,
   BuiltInEventType,
   CustomEventMap,
   EventType,
@@ -46,15 +62,28 @@ export {
   TransportModule,
   CLIENT_COMMAND_TYPES,
   CLIENT_MESSAGE_TYPES,
+  CHAT_COMMAND_TYPES,
+  CHAT_MESSAGE_TYPES,
+  // Turn system
+  TurnManager,
+  // Bundled Blackjack reference game
+  BLACKJACK_GAME_ID,
+  BLACKJACK_COMMANDS,
+  createBlackjackGameDefinition,
+  registerBlackjackCommandHandlers,
   // Export events
   PLAYER_EVENTS,
   TABLE_EVENTS,
   LOBBY_EVENTS,
+  GAME_EVENTS,
+  CHAT_EVENTS,
   EVENTS,
   // Export event types
   PlayerEventType,
   TableEventType,
   LobbyEventType,
+  GameEventType,
+  ChatEventType,
   BuiltInEventType,
   CustomEventMap,
   EventType,
@@ -206,6 +235,61 @@ export function createGameServer({
       } else {
         console.error(`Failed to stand up from seat: ${data.seatIndex}`);
       }
+    },
+  });
+
+  /**
+   * Spectator commands
+   */
+
+  messageRouter.registerCommandHandler({
+    action: CLIENT_COMMAND_TYPES.TABLE.SPECTATE,
+    handler: (player, data) => {
+      if (!data.tableId) {
+        console.error(`Failed to spectate table (no tableId provided)`);
+        return;
+      }
+      const tableId = data.tableId as string;
+
+      const table = gameManager.getTableById({ tableId: tableId });
+      if (!table) {
+        console.error(`Failed to spectate table: ${tableId}`);
+        return;
+      }
+
+      // Spectators receive table-state broadcasts but cannot sit or act.
+      if (table.addSpectator({ player: player })) {
+        player.sendMessage({
+          message: {
+            type: CLIENT_MESSAGE_TYPES.TABLE.STATE,
+            data: table.getTableState({}),
+          },
+        });
+      }
+    },
+  });
+
+  /**
+   * Chat commands
+   */
+
+  messageRouter.registerCommandHandler({
+    action: CLIENT_COMMAND_TYPES.CHAT.LOBBY_SEND,
+    handler: (player, data) => {
+      const text = data.text as string;
+      if (!text) return;
+      // Lobby chat is fanned out to every connected player by the WebSocketManager.
+      eventBus.emit(CHAT_EVENTS.LOBBY_MESSAGE, { player, text });
+    },
+  });
+
+  messageRouter.registerCommandHandler({
+    action: CLIENT_COMMAND_TYPES.CHAT.TABLE_SEND,
+    handler: (player, data) => {
+      const text = data.text as string;
+      if (!text) return;
+      // Table chat reaches only players and spectators of the sender's table.
+      player.getTable()?.broadcastChat({ player: player, text });
     },
   });
 

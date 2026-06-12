@@ -17,10 +17,16 @@ export const PLAYER_MESSAGE_TYPES = {
   STATE: 'player:state',
 };
 
+export const CHAT_MESSAGE_TYPES = {
+  LOBBY: 'chat:lobby:message',
+  TABLE: 'chat:table:message',
+};
+
 export const CLIENT_MESSAGE_TYPES = {
   LOBBY: LOBBY_MESSAGE_TYPES,
   TABLE: TABLE_MESSAGE_TYPES,
   PLAYER: PLAYER_MESSAGE_TYPES,
+  CHAT: CHAT_MESSAGE_TYPES,
   ERROR: 'error',
 };
 

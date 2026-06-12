@@ -236,7 +236,10 @@ describe('Lobby', () => {
       maxSeatsPerPlayer: gameDefinition.maxSeatsPerPlayer,
       id: undefined,
       gameId: 'test-game',
-      options: undefined
+      options: undefined,
+      maxPlayers: gameDefinition.maxPlayers,
+      minPlayers: gameDefinition.minPlayers,
+      gameDefinition: gameDefinition
     });
     
     expect(table).not.toBeNull();
